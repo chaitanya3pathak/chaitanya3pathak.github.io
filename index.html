@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>G-Indicator — Ahmedabad Gandhinagar Metro</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #fff7f0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      padding-bottom: 90px;
+    }
+
+    /* ── Splash Screen — matches app screenshot design ── */
+    #splash-screen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #ffffff;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between;
+      transition: opacity 0.7s ease;
+      animation: splashFadeIn 0.3s ease forwards;
+      overflow: hidden;
+    }
+    @keyframes splashFadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* Top spacer pushes logo to vertical center of upper 2/3 */
+    #splash-screen .splash-top-space {
+      flex: 1;
+    }
+
+    /* Logo card — rounded white card with shadow matching screenshot */
+    #splash-screen .splash-logo-wrap {
+      display: flex; flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    #splash-screen .splash-logo-card {
+      background: #ffffff;
+      border-radius: 32px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.13);
+      padding: 24px;
+      display: flex; align-items: center; justify-content: center;
+      width: 200px; height: 200px;
+    }
+    #splash-screen .splash-logo-card img {
+      width: 156px; height: 156px;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    /* Tagline — bold black text matching screenshot */
+    #splash-screen .splash-tagline {
+      margin-top: 22px;
+      font-size: 17px; font-weight: 700;
+      color: #111111; letter-spacing: 0.3px;
+      text-align: center;
+    }
+
+    /* Bottom spacer */
+    #splash-screen .splash-mid-space {
+      flex: 1;
+    }
+
+    /* City skyline illustration at bottom — inline SVG */
+    #splash-screen .splash-city {
+      width: 100%; flex-shrink: 0;
+      display: block; line-height: 0;
+    }
+    #splash-screen .splash-city svg {
+      width: 100%; height: auto;
+      display: block;
+    }
+
+    #splash-screen.fade-out { opacity: 0; pointer-events: none; }
+
+    /* ── [CHANGE 1] Scrolling Notice — safe-area fix for notch/punch-hole ── */
+    .marquee-bar {
+      /* padding-top uses safe-area-inset-top so content clears the status bar/punch hole */
+      padding-top: max(7px, env(safe-area-inset-top));
+      padding-bottom: 7px;
+      background: #fff3e0;
+      border-bottom: 1px solid #ffd0a0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .marquee-bar:hover .marquee-track,
+    .marquee-bar:active .marquee-track {
+      animation-play-state: paused;
+    }
+    .marquee-track {
+      display: inline-block;
+      animation: marquee-scroll 32s linear infinite;
+      font-size: 12px; color: #b34700; font-weight: 500;
+    }
+    .marquee-track a {
+      color: #b34700; font-weight: 600; text-decoration: underline;
+    }
+    @keyframes marquee-scroll {
+      0%   { transform: translateX(100vw); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* ── [CHANGE 3] Quick Links ticker — replaces static title ── */
+    .quick-links-ticker-bar {
+      overflow: hidden;
+      white-space: nowrap;
+      margin-bottom: 10px;
+      background: #fff3e0;
+      border: 1px solid #ffd0a0;
+      border-radius: 8px;
+      padding: 6px 0;
+    }
+    .quick-links-ticker-bar:hover .ql-ticker-track,
+    .quick-links-ticker-bar:active .ql-ticker-track {
+      animation-play-state: paused;
+    }
+    .ql-ticker-track {
+      display: inline-block;
+      animation: marquee-scroll 22s linear infinite;
+      font-size: 11px; color: #b34700; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.6px;
+    }
+    .ql-ticker-track a {
+      color: #ff6a00; font-weight: 700;
+      text-decoration: underline; text-transform: none;
+      letter-spacing: 0;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: #ff6a00;
+      padding: 16px 16px 14px;
+      text-align: center;
+      position: relative;
+    }
+    .logo-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px; margin-bottom: 4px;
+    }
+    .logo {
+      width: 60px; height: 60px; border-radius: 50%;
+      overflow: hidden; background: white;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo img { width: 100%; height: 100%; object-fit: cover; }
+    .app-title { font-size: 22px; font-weight: 700; color: white; letter-spacing: 1px; }
+    .app-subtitle { font-size: 11px; color: rgba(255,255,255,0.85); letter-spacing: 0.4px; }
+    .live-time {
+      margin-top: 8px; display: inline-block;
+      background: rgba(0,0,0,0.15); color: white;
+      font-size: 13px; font-weight: 600;
+      padding: 5px 16px; border-radius: 20px; letter-spacing: 0.5px;
+    }
+
+    /* ── Hamburger ── */
+    .hamburger-btn {
+      position: absolute; top: 16px; right: 14px;
+      background: rgba(255,255,255,0.2); border: none;
+      border-radius: 8px; padding: 8px 9px;
+      cursor: pointer; display: flex; flex-direction: column;
+      gap: 4px; align-items: center; justify-content: center;
+    }
+    .hamburger-btn span {
+      display: block; width: 20px; height: 2px;
+      background: white; border-radius: 2px;
+    }
+    .hamburger-menu {
+      display: none;
+      position: absolute; top: 62px; right: 12px;
+      background: white; border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+      z-index: 1000; min-width: 190px;
+      overflow: hidden; border: 1px solid #ffe0c8;
+    }
+    .hamburger-menu.open { display: block; }
+    .menu-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 16px; font-size: 14px; color: #333;
+      cursor: pointer; border-bottom: 1px solid #fff0e8;
+      text-decoration: none; background: white;
+      width: 100%; border-left: none; border-right: none; border-top: none;
+      -webkit-appearance: none; appearance: none;
+    }
+    .menu-item:last-child { border-bottom: none; }
+    .menu-item:hover { background: #fff5ee; }
+    .menu-icon { font-size: 15px; }
+
+    /* ── Card ── */
+    .card {
+      margin: 14px 14px 0; background: white; border-radius: 14px;
+      padding: 18px; border: 1px solid #ffe0c8;
+      box-shadow: 0 2px 10px rgba(255,106,0,0.08);
+    }
+    .card-title {
+      font-size: 12px; font-weight: 700; color: #ff6a00;
+      text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .field-label {
+      font-size: 11px; font-weight: 600; color: #999;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      margin-bottom: 5px; display: flex; align-items: center; gap: 6px;
+    }
+    .dot-src { width: 10px; height: 10px; border-radius: 50%; background: #ff6a00; display: inline-block; }
+    .dot-dst { width: 10px; height: 10px; border-radius: 50%; background: #333; display: inline-block; }
+    .field-group { margin-bottom: 12px; }
+
+    select {
+      width: 100%; padding: 11px 36px 11px 12px;
+      border: 1.5px solid #ffd0b0; border-radius: 10px;
+      font-size: 14px; color: #222; background: #fff8f4;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ff6a00' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center; cursor: pointer;
+    }
+    select:focus { outline: none; border-color: #ff6a00; }
+
+    .swap-row { text-align: center; margin: 4px 0 12px; }
+    .swap-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #fff2e8; border: 1.5px solid #ff6a00;
+      color: #ff6a00; font-size: 17px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.2s;
+    }
+    .swap-btn:hover { background: #ff6a00; color: white; }
+
+    .search-btn {
+      display: block; width: 100%; padding: 13px;
+      background-color: #ff6a00 !important; color: #ffffff !important;
+      border: none !important; border-radius: 10px !important;
+      font-size: 15px !important; font-weight: 600 !important;
+      cursor: pointer; text-align: center; letter-spacing: 0.5px;
+      margin-top: 4px; opacity: 1 !important;
+      box-shadow: 0 3px 10px rgba(255,106,0,0.35);
+      transition: box-shadow 0.2s, transform 0.1s;
+      -webkit-appearance: none; appearance: none; outline: none;
+    }
+    .search-btn:hover { box-shadow: 0 5px 14px rgba(255,106,0,0.45); }
+    .search-btn:active { transform: scale(0.98); }
+
+    /* ── Line Pills ── */
+    .line-pill {
+      display: inline-block; font-size: 10px; font-weight: 700;
+      padding: 2px 8px; border-radius: 10px; vertical-align: middle; margin-left: 4px;
+    }
+    .pill-l1 { background: #e53935; color: white; }
+    .pill-l2 { background: #1565c0; color: white; }
+    .pill-l3 { background: #2e7d32; color: white; }
+    .pill-l4 { background: #6a1b9a; color: white; }
+
+    /* ── Interchange Banner ── */
+    .interchange-banner {
+      margin: 12px 14px 0; background: #fff3e0;
+      border: 1.5px solid #ffb74d; border-radius: 12px; padding: 14px 16px;
+    }
+    .interchange-title {
+      font-size: 13px; font-weight: 700; color: #e65100;
+      margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+    }
+    .interchange-step { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .interchange-step:last-child { margin-bottom: 0; }
+    .step-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #ff6a00; color: white; font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .step-text { font-size: 13px; color: #555; line-height: 1.4; }
+    .step-text strong { color: #222; }
+
+    /* ── Results ── */
+    .results-card {
+      margin: 12px 14px 0; background: white; border-radius: 14px;
+      overflow: hidden; border: 1px solid #ffe0c8;
+      box-shadow: 0 2px 10px rgba(255,106,0,0.08);
+    }
+    .results-header { background: #ff6a00; padding: 12px 16px; }
+    .results-route { font-size: 13px; font-weight: 700; color: white; margin-bottom: 2px; }
+    .results-sub { font-size: 11px; color: rgba(255,255,255,0.85); }
+
+    .train-list { padding: 4px 0; }
+    .train-item {
+      display: flex; align-items: center;
+      padding: 12px 16px; gap: 12px;
+      border-bottom: 1px solid #fff0e8; transition: background 0.15s;
+    }
+    .train-item:last-child { border-bottom: none; }
+    .train-item:hover { background: #fff8f4; }
+    .train-item.next-train { background: #fff3e8; border-left: 3px solid #ff6a00; }
+
+    .train-time { font-size: 19px; font-weight: 700; color: #222; min-width: 72px; }
+    .train-time.past { color: #ccc; }
+    .train-meta { flex: 1; }
+    .next-badge {
+      font-size: 9px; font-weight: 700; background: #ff6a00; color: white;
+      padding: 2px 7px; border-radius: 10px; text-transform: uppercase;
+      letter-spacing: 0.4px; display: inline-block; margin-top: 4px;
+    }
+    .wait-pill {
+      font-size: 12px; font-weight: 600; color: #ff6a00;
+      background: #fff0e6; padding: 4px 10px; border-radius: 20px; white-space: nowrap;
+    }
+    .wait-pill.past { color: #bbb; background: #f5f5f5; }
+
+    .no-trains { padding: 28px 16px; text-align: center; }
+    .no-trains-icon { font-size: 36px; margin-bottom: 8px; }
+    .no-trains-title { font-size: 16px; font-weight: 700; color: #333; margin-bottom: 4px; }
+    .no-trains-sub { font-size: 13px; color: #888; }
+
+    .seg-label { margin: 10px 14px 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    /* ── Notice ── */
+    .notice {
+      margin: 12px 14px 14px; background: #fff3e8; border-radius: 10px;
+      padding: 10px 14px; font-size: 11px; color: #b34700;
+      line-height: 1.6; border: 1px solid #ffd0a0;
+    }
+
+    /* ── Quick Links — [CHANGE 2] added margin-top for spacing from journey planner ── */
+    .quick-links { margin: 16px 14px 14px; }
+    .quick-links-title {
+      font-size: 12px; font-weight: 700; color: #ff6a00;
+      text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px;
+    }
+    .quick-links-row { display: flex; gap: 10px; }
+    .ql-btn {
+      flex: 1; padding: 12px 6px; background: white;
+      border: 1.5px solid #ffd0b0; border-radius: 12px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      text-decoration: none; color: inherit;
+      box-shadow: 0 2px 8px rgba(255,106,0,0.07);
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .ql-btn:hover { background: #fff5ee; border-color: #ff6a00; }
+    .ql-btn:active { transform: scale(0.97); }
+    .ql-icon { font-size: 20px; }
+    .ql-label { font-size: 11px; font-weight: 600; color: #b34700; text-align: center; line-height: 1.3; }
+
+    /* ── Disclaimer ── */
+    .disclaimer {
+      margin: 0 14px 14px; background: #fff8f4; border-radius: 10px;
+      padding: 14px 14px; border: 1px solid #ffd0a0;
+    }
+    .disclaimer-title {
+      font-size: 12px; font-weight: 700; color: #ff6a00;
+      text-transform: uppercase; letter-spacing: 0.7px;
+      margin-bottom: 8px;
+    }
+    .disclaimer-body {
+      font-size: 11px; color: #777; line-height: 1.6;
+    }
+    .disclaimer-body a {
+      color: #ff6a00; text-decoration: underline; word-break: break-all;
+    }
+
+    /* ── Ad Footer ── */
+    .ad-footer {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: 60px; background: #fff3e8;
+      border-top: 1.5px solid #ffd0a0;
+      display: none; align-items: center; justify-content: center;
+      z-index: 998;
+    }
+    .ad-footer-inner {
+      width: 320px; height: 50px; background: #ffe8cc;
+      border-radius: 6px; border: 1px dashed #ff6a00;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .ad-footer-label { font-size: 11px; color: #b34700; font-weight: 600; letter-spacing: 0.4px; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Splash Screen — matches app screenshot: white bg, logo card, tagline, city skyline ── -->
+  <div id="splash-screen">
+
+    <!-- Top spacing -->
+    <div class="splash-top-space"></div>
+
+    <!-- Logo card + tagline -->
+    <div class="splash-logo-wrap">
+      <div class="splash-logo-card">
+        <img src="appbackground.png" alt="G-Indicator Logo" />
+      </div>
+      <div class="splash-tagline">Ahmedabad &bull; Gandhinagar Metro</div>
+    </div>
+
+    <!-- Middle spacing -->
+    <div class="splash-mid-space"></div>
+
+    <!-- City skyline at bottom (inline SVG — matches screenshot illustration) -->
+    <div class="splash-city">
+      <svg viewBox="0 0 414 220" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet">
+        <!-- Sky background -->
+        <rect x="0" y="0" width="414" height="220" fill="#ffffff"/>
+        <!-- Buildings group — outline style matching screenshot -->
+        <g fill="none" stroke="#cccccc" stroke-width="1.2" stroke-linejoin="round">
+          <!-- Far left cluster -->
+          <rect x="2" y="120" width="18" height="100"/>
+          <rect x="5" y="112" width="12" height="10"/>
+          <rect x="22" y="100" width="22" height="120"/>
+          <rect x="25" y="92" width="16" height="10"/>
+          <rect x="46" y="130" width="14" height="90"/>
+          <rect x="62" y="108" width="20" height="112"/>
+          <rect x="65" y="100" width="14" height="10"/>
+          <rect x="84" y="118" width="16" height="102"/>
+          <!-- Windows far left -->
+          <rect x="6" y="125" width="4" height="4"/><rect x="12" y="125" width="4" height="4"/>
+          <rect x="6" y="133" width="4" height="4"/><rect x="12" y="133" width="4" height="4"/>
+          <rect x="6" y="141" width="4" height="4"/><rect x="12" y="141" width="4" height="4"/>
+          <rect x="26" y="105" width="4" height="4"/><rect x="32" y="105" width="4" height="4"/>
+          <rect x="26" y="113" width="4" height="4"/><rect x="32" y="113" width="4" height="4"/>
+          <rect x="26" y="121" width="4" height="4"/><rect x="32" y="121" width="4" height="4"/>
+          <!-- Mid-left cluster -->
+          <rect x="102" y="90" width="28" height="130"/>
+          <rect x="105" y="82" width="22" height="10"/>
+          <rect x="132" y="110" width="18" height="110"/>
+          <rect x="152" y="95" width="24" height="125"/>
+          <rect x="155" y="87" width="18" height="10"/>
+          <rect x="178" y="115" width="16" height="105"/>
+          <!-- Windows mid-left -->
+          <rect x="108" y="95" width="5" height="5"/><rect x="116" y="95" width="5" height="5"/><rect x="124" y="95" width="5" height="5"/>
+          <rect x="108" y="104" width="5" height="5"/><rect x="116" y="104" width="5" height="5"/><rect x="124" y="104" width="5" height="5"/>
+          <rect x="108" y="113" width="5" height="5"/><rect x="116" y="113" width="5" height="5"/><rect x="124" y="113" width="5" height="5"/>
+          <rect x="155" y="100" width="5" height="5"/><rect x="163" y="100" width="5" height="5"/><rect x="171" y="100" width="5" height="5"/>
+          <rect x="155" y="109" width="5" height="5"/><rect x="163" y="109" width="5" height="5"/><rect x="171" y="109" width="5" height="5"/>
+          <!-- Centre tall building -->
+          <rect x="196" y="70" width="32" height="150"/>
+          <rect x="199" y="62" width="26" height="10"/>
+          <rect x="203" y="54" width="18" height="10"/>
+          <!-- Windows centre -->
+          <rect x="200" y="76" width="6" height="6"/><rect x="210" y="76" width="6" height="6"/><rect x="220" y="76" width="6" height="6"/>
+          <rect x="200" y="86" width="6" height="6"/><rect x="210" y="86" width="6" height="6"/><rect x="220" y="86" width="6" height="6"/>
+          <rect x="200" y="96" width="6" height="6"/><rect x="210" y="96" width="6" height="6"/><rect x="220" y="96" width="6" height="6"/>
+          <rect x="200" y="106" width="6" height="6"/><rect x="210" y="106" width="6" height="6"/><rect x="220" y="106" width="6" height="6"/>
+          <rect x="200" y="116" width="6" height="6"/><rect x="210" y="116" width="6" height="6"/><rect x="220" y="116" width="6" height="6"/>
+          <!-- Mid-right cluster -->
+          <rect x="230" y="95" width="24" height="125"/>
+          <rect x="233" y="87" width="18" height="10"/>
+          <rect x="256" y="112" width="18" height="108"/>
+          <rect x="276" y="88" width="26" height="132"/>
+          <rect x="279" y="80" width="20" height="10"/>
+          <rect x="304" y="108" width="16" height="112"/>
+          <!-- Windows mid-right -->
+          <rect x="234" y="100" width="5" height="5"/><rect x="242" y="100" width="5" height="5"/><rect x="250" y="100" width="5" height="5"/>
+          <rect x="234" y="109" width="5" height="5"/><rect x="242" y="109" width="5" height="5"/><rect x="250" y="109" width="5" height="5"/>
+          <rect x="280" y="94" width="5" height="5"/><rect x="288" y="94" width="5" height="5"/><rect x="296" y="94" width="5" height="5"/>
+          <rect x="280" y="103" width="5" height="5"/><rect x="288" y="103" width="5" height="5"/><rect x="296" y="103" width="5" height="5"/>
+          <rect x="280" y="112" width="5" height="5"/><rect x="288" y="112" width="5" height="5"/><rect x="296" y="112" width="5" height="5"/>
+          <!-- Far right cluster -->
+          <rect x="322" y="105" width="20" height="115"/>
+          <rect x="344" y="118" width="16" height="102"/>
+          <rect x="362" y="96" width="24" height="124"/>
+          <rect x="365" y="88" width="18" height="10"/>
+          <rect x="388" y="112" width="18" height="108"/>
+          <rect x="396" y="125" width="18" height="95"/>
+          <!-- Windows far right -->
+          <rect x="325" y="112" width="4" height="4"/><rect x="332" y="112" width="4" height="4"/>
+          <rect x="325" y="120" width="4" height="4"/><rect x="332" y="120" width="4" height="4"/>
+          <rect x="366" y="102" width="5" height="5"/><rect x="374" y="102" width="5" height="5"/><rect x="382" y="102" width="5" height="5"/>
+          <rect x="366" y="111" width="5" height="5"/><rect x="374" y="111" width="5" height="5"/><rect x="382" y="111" width="5" height="5"/>
+          <rect x="366" y="120" width="5" height="5"/><rect x="374" y="120" width="5" height="5"/><rect x="382" y="120" width="5" height="5"/>
+        </g>
+        <!-- Ground line -->
+        <line x1="0" y1="219" x2="414" y2="219" stroke="#dddddd" stroke-width="1"/>
+      </svg>
+    </div>
+
+  </div>
+
+  <!-- ── Scrolling Notice ── -->
+  <div class="marquee-bar">
+    <span class="marquee-track">
+      &nbsp;&nbsp;&nbsp;
+      &#9888; મેટ્રો શેડ્યૂલમાં અસ્થાયી ફેરફારો આ એપ્લિકેશનમાં અપડેટ ન થઈ શકે. આ માત્ર સંદર્ભ અને માર્ગદર્શન માટે છે.
+      &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+      &#9888; मेट्रो शेड्यूल में अस्थायी बदलाव ऐप में अपडेट नहीं हो सकते। यह केवल संदर्भ और मार्गदर्शन के लिए है।
+      &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+      &#9888; Temporary changes in metro schedule may not be updated in the app. This is for reference and guidance only.
+      &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+      &#128279; Data Source: <a href="https://www.gujaratmetrorail.com" target="_blank">https://www.gujaratmetrorail.com</a>
+      &nbsp;&nbsp;&nbsp;
+    </span>
+  </div>
+
+  <!-- ── Header ── -->
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo">
+        <img src="icon.png" alt="G-Indicator Logo" />
+      </div>
+      <div>
+        <div class="app-title">G-INDICATOR</div>
+        <div class="app-subtitle">Ahmedabad &bull; Gandhinagar Metro</div>
+      </div>
+    </div>
+    <div class="live-time" id="live-time">--:-- --</div>
+
+    <!-- Hamburger Button -->
+    <button class="hamburger-btn" id="hamburger-btn" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </button>
+
+    <!-- Dropdown Menu -->
+    <div class="hamburger-menu" id="hamburger-menu">
+      <button class="menu-item" onclick="sendFeedback()">
+        <span class="menu-icon">&#11088;</span> Share Feedback
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Journey Planner ── -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <path d="M8 2a6 6 0 100 12A6 6 0 008 2z" stroke="#ff6a00" stroke-width="1.5"/>
+        <path d="M8 5v3.5l2 2" stroke="#ff6a00" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      Plan Your Journey
+    </div>
+
+    <div class="field-group">
+      <div class="field-label"><span class="dot-src"></span> From Station</div>
+      <select id="src-select" onchange="onStationChange()">
+        <option value="">— Select Source —</option>
+      </select>
+    </div>
+
+    <div class="swap-row">
+      <button class="swap-btn" onclick="swapStations()">&#x21C5;</button>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label"><span class="dot-dst"></span> To Station</div>
+      <select id="dst-select" onchange="onStationChange()">
+        <option value="">— Select Destination —</option>
+      </select>
+    </div>
+
+    <button class="search-btn" onclick="searchTrains()">&#128269; Search Trains</button>
+  </div>
+
+  <div id="interchange-section"></div>
+  <div id="results-section"></div>
+
+  <!-- ── Quick Links — [CHANGE 2] spacing, [CHANGE 3] scrolling ticker title ── -->
+  <div class="quick-links">
+    <!-- [CHANGE 3] Scrolling ticker replaces static title. Pauses on hover/touch. -->
+    <div class="quick-links-ticker-bar">
+      <span class="ql-ticker-track">
+        &nbsp;&nbsp;&nbsp;
+        &#128279; Quick Links
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        Data Source: <a href="https://www.gujaratmetrorail.com" target="_blank">https://www.gujaratmetrorail.com</a>
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        &#128279; Quick Links
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        Data Source: <a href="https://www.gujaratmetrorail.com" target="_blank">https://www.gujaratmetrorail.com</a>
+        &nbsp;&nbsp;&nbsp;
+      </span>
+    </div>
+    <div class="quick-links-row">
+      <a class="ql-btn" href="https://www.gujaratmetrorail.com/ahmedabad/train-information/" target="_blank">
+        <span class="ql-icon">&#128203;</span>
+        <span class="ql-label">Time Table</span>
+      </a>
+      <a class="ql-btn" href="https://www.gujaratmetrorail.com/ahmedabad/route-and-fares/" target="_blank">
+        <span class="ql-icon">&#128506;</span>
+        <span class="ql-label">Routes &amp; Fares</span>
+      </a>
+      <a class="ql-btn" href="tel:07926465050">
+        <span class="ql-icon">&#128222;</span>
+        <span class="ql-label">Helpline</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Peak Info Notice ── -->
+  <div class="notice">
+    &#9889; Peak hours: 8–11 AM &amp; 5–8 PM.
+    Line 1: every 9 min (peak) / 10 min (off-peak).
+    Line 2: every 10 min (peak) / 12 min (off-peak).
+    First train ~6:20 AM &middot; Last train ~10:09 PM.
+    Times are approximate per published GMRC timetable.
+  </div>
+
+  <!-- ── Disclaimer ── -->
+  <div class="disclaimer">
+    <div class="disclaimer-title">&#8505; Information Source &amp; Disclaimer</div>
+    <div class="disclaimer-body">
+      <strong>Disclaimer:</strong> This app is not affiliated with, endorsed by, or representing Gujarat Metro Rail Corporation or any government entity. This is an independent application created for informational purposes only. All information is sourced from publicly available official websites.<br><br>
+      <strong>Data Source:</strong> <a href="https://www.gujaratmetrorail.com" target="_blank">https://www.gujaratmetrorail.com</a>
+    </div>
+  </div>
+
+  <!-- ── Ad Footer Placeholder ── -->
+  <div class="ad-footer" id="ad-footer">
+    <div class="ad-footer-inner">
+      <span class="ad-footer-label">Advertisement</span>
+    </div>
+  </div>
+
+  <script>
+  
+    // ── Station Data ──────────────────────────────────────────────────────────
+
+    const LINE1 = [
+      "Vastral Gam","Nirant Cross Road","Vastral","Rabari Colony","Amraivadi",
+      "Apparel Park","Kankaria East","Kalupur Metro Station","Ghee Kanta","Shahpur",
+      "Old High Court","S P Stadium","Commerce Six Road","Gujarat University",
+      "Gurukul Road","Doordarshan Kendra","Thaltej","Thaltej Gam"
+    ];
+    const LINE2 = [
+      "APMC","Jivraj Park","Rajivnagar","Shreyas","Paldi","Gandhigram",
+      "Old High Court","Usmanpura","Vijay Nagar","Vadaj","Ranip",
+      "Sabarmati Rly. Station","AEC","Sabarmati","Motera Stadium"
+    ];
+    const LINE3 = [
+      "Motera Stadium","Koteshwar Road","Vishwakarma College","Tapovan Circle",
+      "Narmada Canal","Koba Circle","Juna Koba","Koba Gam","GNLU","Raysan",
+      "Randesan","Dholakuva Circle","Infocity","Sector 1","Sector 10A",
+      "Sachivalaya","Akshardham","Juna Sachivalaya","Sector 16","Sector 24",
+      "Mahatma Mandir"
+    ];
+    const LINE4 = ["GNLU","PDEU","Gift City"];
+
+    const INTERCHANGE_L1_L2 = "Old High Court";
+    const INTERCHANGE_L2_L3 = "Motera Stadium";
+    const INTERCHANGE_L3_L4 = "GNLU";
+
+    const LINE_DATA = {
+      1: { stations: LINE1, label: "Line 1", shortLabel: "L1", pill: "pill-l1", segColor: "#e53935", peak: 9, offpeak: 10, firstH: 6, firstM: 20, lastH: 22, lastM: 0 },
+      2: { stations: LINE2, label: "Line 2", shortLabel: "L2", pill: "pill-l2", segColor: "#1565c0", peak: 10, offpeak: 12, firstH: 6, firstM: 20, lastH: 22, lastM: 9 },
+      3: { stations: LINE3, label: "Line 3", shortLabel: "L3", pill: "pill-l3", segColor: "#2e7d32", peak: null, offpeak: null, firstH: 7, firstM: 26, lastH: 19, lastM: 22 },
+      4: { stations: LINE4, label: "Line 4", shortLabel: "L4", pill: "pill-l4", segColor: "#6a1b9a", peak: null, offpeak: null, firstH: 7, firstM: 43, lastH: 18, lastM: 13 }
+    };
+
+    const STATION_LINES = {};
+    Object.entries(LINE_DATA).forEach(([lineNum, data]) => {
+      data.stations.forEach(s => {
+        if (!STATION_LINES[s]) STATION_LINES[s] = [];
+        STATION_LINES[s].push(parseInt(lineNum));
+      });
+    });
+
+    // ── Splash Screen — 3 seconds, works in browser + Capacitor ─────────────
+
+    var splashDismissed = false;
+    function dismissSplash() {
+      if (splashDismissed) return;
+      splashDismissed = true;
+      var splash = document.getElementById('splash-screen');
+      if (!splash) return;
+      splash.classList.add('fade-out');
+      setTimeout(function () { splash.style.display = 'none'; }, 700);
+    }
+    // Hard timeout — 3 seconds as requested
+    setTimeout(dismissSplash, 3000);
+    // Browser: dismiss after content is ready (min 800ms so logo is visible)
+    window.addEventListener('load', function () { setTimeout(dismissSplash, 800); });
+    // Capacitor: dismiss on deviceready
+    document.addEventListener('deviceready', function () { setTimeout(dismissSplash, 400); });
+
+    // ── Hamburger Menu ────────────────────────────────────────────────────────
+
+    function toggleMenu() {
+      document.getElementById('hamburger-menu').classList.toggle('open');
+    }
+    document.addEventListener('click', function (e) {
+      var btn = document.getElementById('hamburger-btn');
+      var menu = document.getElementById('hamburger-menu');
+      if (!btn.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.remove('open');
+      }
+    });
+    function sendFeedback() {
+      var subject = encodeURIComponent('G-Indicator App Feedback');
+      var body = encodeURIComponent('If you like the app please give us 5 stars ⭐⭐⭐⭐⭐, otherwise tell us how we can improve.');
+      window.location.href = 'mailto:gindicatormetro@gmail.com?subject=' + subject + '&body=' + body;
+      document.getElementById('hamburger-menu').classList.remove('open');
+    }
+
+    // ── Populate Dropdowns ────────────────────────────────────────────────────
+
+    function populateDropdowns() {
+      const groups = [
+        { label: "Line 1 — East-West Corridor", stations: LINE1 },
+        { label: "Line 2 — North-South Corridor", stations: LINE2 },
+        { label: "Line 3 — Motera to Mahatma Mandir", stations: LINE3 },
+        { label: "Line 4 — GNLU to Gift City", stations: LINE4 }
+      ];
+      ['src-select', 'dst-select'].forEach(id => {
+        const sel = document.getElementById(id);
+        groups.forEach(g => {
+          const grp = document.createElement('optgroup');
+          grp.label = g.label;
+          g.stations.forEach(s => {
+            const o = document.createElement('option');
+            o.value = o.textContent = s;
+            grp.appendChild(o);
+          });
+          sel.appendChild(grp);
+        });
+      });
+    }
+
+    // ── Clock ─────────────────────────────────────────────────────────────────
+
+    function updateClock() {
+      const now = new Date();
+      let h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+      const ap = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      document.getElementById('live-time').textContent =
+        `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} ${ap}`;
+    }
+
+    // ── Swap ──────────────────────────────────────────────────────────────────
+
+    function swapStations() {
+      const a = document.getElementById('src-select');
+      const b = document.getElementById('dst-select');
+      [a.value, b.value] = [b.value, a.value];
+      onStationChange();
+    }
+    function onStationChange() {
+      document.getElementById('interchange-section').innerHTML = '';
+      document.getElementById('results-section').innerHTML = '';
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    function toMin(h, m) { return h * 60 + m; }
+    function fmt(h, m) {
+      const ap = h >= 12 ? 'PM' : 'AM';
+      const hh = h % 12 || 12;
+      return `${String(hh).padStart(2,'0')}:${String(m).padStart(2,'0')} ${ap}`;
+    }
+    function waitLabel(d) {
+      if (d <= 0) return "Departed";
+      if (d < 60) return `${d} min`;
+      const h = Math.floor(d / 60), m = d % 60;
+      return m ? `${h}h ${m}m` : `${h}h`;
+    }
+    function getSchedule(lineNum) {
+      const ld = LINE_DATA[lineNum];
+      const times = [];
+      let h = ld.firstH, m = ld.firstM;
+      const lastMin = toMin(ld.lastH, ld.lastM);
+      while (toMin(h, m) <= lastMin) {
+        times.push({ h, m });
+        let interval;
+        if (!ld.peak) {
+          interval = 30;
+        } else {
+          const nowH = new Date().getHours();
+          const isPeak = (nowH >= 8 && nowH < 11) || (nowH >= 17 && nowH < 20);
+          interval = isPeak ? ld.peak : ld.offpeak;
+        }
+        m += interval;
+        if (m >= 60) { h += Math.floor(m / 60); m %= 60; }
+      }
+      return times;
+    }
+    function travelMins(src, dst, lineNum) {
+      const list = LINE_DATA[lineNum].stations;
+      const si = list.indexOf(src), di = list.indexOf(dst);
+      if (si === -1 || di === -1) return 10;
+      const totalStations = list.length - 1;
+      const totalMins = lineNum === 1 ? 45 : lineNum === 2 ? 32 : lineNum === 3 ? 46 : 8;
+      return Math.round((Math.abs(si - di) / totalStations) * totalMins) + 1;
+    }
+
+    // ── Render Train List ─────────────────────────────────────────────────────
+
+    function renderTrains(src, dst, lineNum, containerId) {
+      const now = new Date(), nowMin = toMin(now.getHours(), now.getMinutes());
+      const ld = LINE_DATA[lineNum];
+      const schedule = getSchedule(lineNum);
+      const travel = travelMins(src, dst, lineNum);
+      const lastMin = toMin(ld.lastH, ld.lastM);
+      const upcoming = schedule.filter(t => toMin(t.h, t.m) >= nowMin - 1);
+
+      if (nowMin > lastMin + 5 || upcoming.length === 0) {
+        document.getElementById(containerId).innerHTML = `
+          <div class="results-card">
+            <div class="results-header">
+              <div class="results-route">${src} &rarr; ${dst}</div>
+              <div class="results-sub"><span class="line-pill ${ld.pill}">${ld.label}</span></div>
+            </div>
+            <div class="no-trains">
+              <div class="no-trains-icon">🌙</div>
+              <div class="no-trains-title">No more metros today</div>
+              <div class="no-trains-sub">Metro service has ended for the day.<br>Resumes tomorrow at ${fmt(ld.firstH, ld.firstM)}.</div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const past = schedule.filter(t => toMin(t.h, t.m) < nowMin - 1).slice(-1);
+      const show = [...past, ...upcoming.slice(0, 5)];
+      let rows = '', firstUp = true;
+
+      show.forEach(t => {
+        const depMin = toMin(t.h, t.m), diff = depMin - nowMin;
+        const isPast = diff < -1, isNext = !isPast && firstUp;
+        if (!isPast) firstUp = false;
+        const arrMin = depMin + travel;
+        const arrH = Math.floor(arrMin / 60) % 24, arrM = arrMin % 60;
+        rows += `
+          <div class="train-item ${isNext ? 'next-train' : ''}">
+            <div>
+              <div class="train-time ${isPast ? 'past' : ''}">${fmt(t.h, t.m)}</div>
+              ${isNext ? '<div class="next-badge">Next</div>' : ''}
+            </div>
+            <div class="train-meta">
+              <div style="font-size:12px;color:#777;">Arrives ${fmt(arrH, arrM)}</div>
+              <div style="font-size:11px;color:#aaa;margin-top:2px;">~${travel} min &middot; <span class="line-pill ${ld.pill}" style="font-size:9px;">${ld.label}</span></div>
+            </div>
+            <div class="wait-pill ${isPast ? 'past' : ''}">${waitLabel(diff)}</div>
+          </div>`;
+      });
+
+      document.getElementById(containerId).innerHTML = `
+        <div class="results-card">
+          <div class="results-header">
+            <div class="results-route">${src} &rarr; ${dst}</div>
+            <div class="results-sub">~${travel} min travel &middot; ${ld.label}</div>
+          </div>
+          <div class="train-list">${rows}</div>
+        </div>`;
+    }
+
+    // ── Route Finder ──────────────────────────────────────────────────────────
+
+    function findRoute(src, dst) {
+      const srcLines = STATION_LINES[src] || [];
+      const dstLines = STATION_LINES[dst] || [];
+      for (const l of srcLines) {
+        if (dstLines.includes(l)) return [{ from: src, to: dst, line: l }];
+      }
+      const interchanges = [
+        { station: INTERCHANGE_L1_L2, lines: [1, 2] },
+        { station: INTERCHANGE_L2_L3, lines: [2, 3] },
+        { station: INTERCHANGE_L3_L4, lines: [3, 4] },
+      ];
+      for (const ix of interchanges) {
+        const srcLine = srcLines.find(l => ix.lines.includes(l));
+        const dstLine = dstLines.find(l => ix.lines.includes(l));
+        if (srcLine && dstLine && srcLine !== dstLine) {
+          return [{ from: src, to: ix.station, line: srcLine }, { from: ix.station, to: dst, line: dstLine }];
+        }
+      }
+      for (const ix1 of interchanges) {
+        for (const ix2 of interchanges) {
+          if (ix1 === ix2) continue;
+          const srcLine = srcLines.find(l => ix1.lines.includes(l));
+          const midLine = ix1.lines.find(l => ix2.lines.includes(l));
+          const dstLine = dstLines.find(l => ix2.lines.includes(l));
+          if (srcLine && midLine && dstLine && srcLine !== midLine && midLine !== dstLine) {
+            return [
+              { from: src, to: ix1.station, line: srcLine },
+              { from: ix1.station, to: ix2.station, line: midLine },
+              { from: ix2.station, to: dst, line: dstLine }
+            ];
+          }
+        }
+      }
+      return null;
+    }
+
+    // ── Search ────────────────────────────────────────────────────────────────
+
+    function searchTrains() {
+      const src = document.getElementById('src-select').value;
+      const dst = document.getElementById('dst-select').value;
+      const intSec = document.getElementById('interchange-section');
+      const resSec = document.getElementById('results-section');
+      intSec.innerHTML = ''; resSec.innerHTML = '';
+
+      if (!src || !dst) {
+        resSec.innerHTML = `<div class="results-card"><div class="no-trains"><div class="no-trains-sub" style="padding:20px;">Please select both source and destination.</div></div></div>`;
+        return;
+      }
+      if (src === dst) {
+        resSec.innerHTML = `<div class="results-card"><div class="no-trains"><div class="no-trains-sub" style="padding:20px;">Source and destination cannot be the same.</div></div></div>`;
+        return;
+      }
+      const route = findRoute(src, dst);
+      if (!route) {
+        resSec.innerHTML = `<div class="results-card"><div class="no-trains"><div class="no-trains-sub" style="padding:20px;">No route found between these stations.</div></div></div>`;
+        return;
+      }
+      if (route.length === 1) {
+        renderTrains(src, dst, route[0].line, 'results-section');
+      } else {
+        let steps = '';
+        route.forEach((seg, i) => {
+          const ld = LINE_DATA[seg.line];
+          if (i === 0) {
+            steps += `<div class="interchange-step"><div class="step-num">1</div><div class="step-text">Board <strong>${ld.label}</strong><span class="line-pill ${ld.pill}">${ld.shortLabel}</span> at <strong>${seg.from}</strong> towards <strong>${seg.to}</strong> (~${travelMins(seg.from, seg.to, seg.line)} min)</div></div>`;
+          } else {
+            const ld2 = LINE_DATA[seg.line];
+            steps += `<div class="interchange-step"><div class="step-num">${i + 1}</div><div class="step-text">At <strong>${seg.from}</strong>, change to <strong>${ld2.label}</strong><span class="line-pill ${ld2.pill}">${ld2.shortLabel}</span> towards <strong>${seg.to}</strong> (~${travelMins(seg.from, seg.to, seg.line)} min)</div></div>`;
+          }
+        });
+        intSec.innerHTML = `<div class="interchange-banner"><div class="interchange-title">&#128260; Interchange Required</div>${steps}</div>`;
+        let segHTML = '';
+        route.forEach((seg, i) => {
+          const ld = LINE_DATA[seg.line];
+          segHTML += `<div class="seg-label" style="color:${ld.segColor};">Segment ${i + 1} &mdash; ${ld.label}</div><div id="seg${i}"></div>`;
+        });
+        resSec.innerHTML = segHTML;
+        route.forEach((seg, i) => { renderTrains(seg.from, seg.to, seg.line, `seg${i}`); });
+      }
+    }
+
+    // ── AdMob ─────────────────────────────────────────────────────────────────
+
+async function initAds() {
+  const placeholder = document.getElementById('ad-footer');
+
+  if (!window.Capacitor || !window.Capacitor.isNativePlatform()) {
+    if (placeholder) placeholder.style.display = 'flex';
+    return;
+  }
+
+  try {
+    const { AdMob } = Capacitor.Plugins;
+
+    await AdMob.initialize();
+
+    await AdMob.showBanner({
+      adId: 'ca-app-pub-3940256099942544/6300978111', // ✅ TEST ID
+      adSize: 'BANNER',
+      position: 'BOTTOM_CENTER',
+      isTesting: true
+    });
+
+  } catch (e) {
+    console.log('AdMob error:', e);
+    if (placeholder) placeholder.style.display = 'flex';
+  }
+}
+
+    // ── Init ──────────────────────────────────────────────────────────────────
+
+    populateDropdowns();
+    updateClock();
+    setInterval(updateClock, 1000);
+    document.addEventListener('deviceready', initAds);
+    window.addEventListener('load', initAds);
+
+  </script>
+</body>
+</html>
